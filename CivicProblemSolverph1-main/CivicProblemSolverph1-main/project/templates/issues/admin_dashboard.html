@@ -1,0 +1,618 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard - Civic Tracker{% endblock %}
+
+{% block extra_css %}
+<style>
+.admin-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 2rem 0;
+    margin-bottom: 2rem;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+.stat-card {
+    background: white;
+    border-radius: 15px;
+    padding: 1.5rem;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border: none;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+}
+
+.stat-number {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: #667eea;
+    margin-bottom: 0.5rem;
+}
+
+.stat-label {
+    color: #6c757d;
+    font-weight: 500;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+}
+
+.modern-card {
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    border: none;
+    overflow: visible;
+    transition: box-shadow 0.3s ease;
+}
+
+.modern-card:hover {
+    box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+}
+
+.modern-card-header {
+    background: linear-gradient(135deg, #f8f9ff 0%, #e9ecff 100%);
+    border-bottom: 1px solid #e9ecef;
+    padding: 1.5rem;
+    border-radius: 15px 15px 0 0;
+}
+
+.priority-item {
+    border-radius: 10px;
+    border: 1px solid #e9ecef;
+    margin-bottom: 1rem;
+    transition: all 0.3s ease;
+    background: white;
+}
+
+.priority-item:hover {
+    border-color: #667eea;
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.1);
+}
+
+.priority-badge {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 20px;
+    padding: 0.3rem 0.8rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.action-btn {
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.action-btn:hover {
+    transform: translateY(-2px);
+}
+
+.user-table {
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+}
+
+.user-table th {
+    background: linear-gradient(135deg, #f8f9ff 0%, #e9ecff 100%);
+    border: none;
+    font-weight: 600;
+    color: #495057;
+    padding: 1rem;
+}
+
+.user-table td {
+    border: none;
+    padding: 1rem;
+    border-bottom: 1px solid #f8f9fa;
+}
+
+.credit-badge {
+    border-radius: 20px;
+    padding: 0.4rem 0.8rem;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.admin-icon {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.5rem;
+    margin: 0 auto 1rem;
+
+
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header Section -->
+<div class="admin-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="display-5 mb-3">
+                    <i class="fas fa-tachometer-alt me-3"></i>Admin Dashboard
+                </h1>
+                <p class="lead mb-0">Monitor civic issues and manage community engagement</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="{% url 'home' %}" class="btn btn-light btn-lg">
+                    <i class="fas fa-home me-2"></i>Back to Home
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row g-4 mb-5">
+    <div class="col-lg-2 col-md-4 col-sm-6">
+        <div class="stat-card">
+            <div class="admin-icon">
+                <i class="fas fa-exclamation-circle"></i>
+            </div>
+            <div class="stat-number">{{ total_issues }}</div>
+            <div class="stat-label">Total Issues</div>
+        </div>
+    </div>
+    <div class="col-lg-2 col-md-4 col-sm-6">
+        <div class="stat-card">
+            <div class="admin-icon">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="stat-number">{{ open_issues }}</div>
+            <div class="stat-label">Open</div>
+        </div>
+    </div>
+    <div class="col-lg-2 col-md-4 col-sm-6">
+        <div class="stat-card">
+            <div class="admin-icon">
+                <i class="fas fa-cog"></i>
+            </div>
+            <div class="stat-number">{{ in_progress_issues }}</div>
+            <div class="stat-label">In Progress</div>
+        </div>
+    </div>
+    <div class="col-lg-2 col-md-4 col-sm-6">
+        <div class="stat-card">
+            <div class="admin-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-number">{{ resolved_issues }}</div>
+            <div class="stat-label">Resolved</div>
+        </div>
+    </div>
+    <div class="col-lg-2 col-md-4 col-sm-6">
+        <div class="stat-card">
+            <div class="admin-icon">
+                <i class="fas fa-ban"></i>
+            </div>
+            <div class="stat-number">{{ spam_false_issues }}</div>
+            <div class="stat-label">Spam/False</div>
+        </div>
+    </div>
+    <div class="col-lg-2 col-md-4 col-sm-6">
+        <div class="stat-card">
+            <div class="admin-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-number">{{ total_users }}</div>
+            <div class="stat-label">Users</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-12">
+        <div class="modern-card">
+            <div class="modern-card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-fire text-danger me-2"></i>High Priority Issues
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                {% if high_priority_issues %}
+                    {% for issue in high_priority_issues %}
+                    <div class="priority-item p-3 m-3">
+                        <div class="d-flex w-100 justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-2">
+                                    <a href="{% url 'issue_detail' issue.id %}" class="text-decoration-none me-3">
+                                        <h6 class="mb-0 text-dark">{{ issue.title }}</h6>
+                                    </a>
+                                    {% if issue.is_genuine %}
+                                    <span class="badge bg-success">Genuine</span>
+                                    {% else %}
+                                    <span class="badge bg-warning text-dark">Unverified</span>
+                                    {% endif %}
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    <i class="fas fa-thumbs-up me-1"></i>{{ issue.vote_count }} likes • 
+                                    <i class="fas fa-tag me-1"></i>{{ issue.get_status_display }} •
+                                    <i class="fas fa-user me-1"></i>{{ issue.reporter.username }}
+                                    {% if issue.reporter.userprofile %}
+                                        <span class="badge bg-{% if issue.reporter.userprofile.credit_score >= 80 %}success{% elif issue.reporter.userprofile.credit_score >= 50 %}warning{% else %}danger{% endif %} text-white ms-1">
+                                            Credit: {{ issue.reporter.userprofile.credit_score }}
+                                        </span>
+                                    {% endif %}
+                                </div>
+                                <span class="priority-badge">Priority: {{ issue.priority_score|floatformat:1 }}</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <!-- Status Update Dropdown -->
+                                <style>
+                                    /* Ensure parent doesn't hide overflow */
+.dropdown {
+    position: relative;
+    display: inline-block;
+    overflow: visible;
+}
+
+/* Improve dropdown positioning and responsiveness */
+.dropdown-menu {
+    display: none;
+    position: absolute;
+    background-color: white;
+    min-width: 220px;
+    max-width: 90vw; /* Responsive max width */
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    border-radius: 10px;
+    padding: 0;
+    margin-top: 5px;
+    right: 0; /* Align to the right of button */
+    overflow-x: auto;
+    white-space: nowrap;
+}
+
+/* Add arrow support if needed (optional) */
+/* Optional scroll on smaller viewports */
+@media (max-width: 500px) {
+    .dropdown-menu {
+        min-width: 180px;
+        font-size: 0.85rem;
+    }
+}
+
+                                    </style>
+                                    
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-primary dropdown-toggle action-btn" type="button" onclick="toggleDropdown(this)">
+                                            <i class="fas fa-cog me-1"></i>Actions
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li><a class="dropdown-item status-update" href="#" data-issue-id="{{ issue.id }}" data-status="in_progress">
+                                                <i class="fas fa-play me-2"></i>Mark as In Progress</a></li>
+                                            <li><a class="dropdown-item status-update" href="#" data-issue-id="{{ issue.id }}" data-status="resolved">
+                                                <i class="fas fa-check me-2"></i>Mark as Resolved (+10 credits)</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item status-update text-warning" href="#" data-issue-id="{{ issue.id }}" data-status="spam" >
+                                                <i class="fas fa-ban me-2" ></i>Mark as Spam (-20 credits)</a></li>
+                                            <li><a class="dropdown-item status-update text-warning" href="#" data-issue-id="{{ issue.id }}" data-status="false">
+                                                <i class="fas fa-times me-2"></i>Mark as False (-20 credits)</a></li>
+                                        </ul>
+                                    </div>
+                                
+                                
+                                <form method="post" action="{% url 'delete_issue' issue.id %}" onsubmit="return confirm('Delete this issue?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger action-btn">
+                                        <i class="fas fa-trash me-1"></i>Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-inbox text-muted" style="font-size: 3rem;"></i>
+                    <p class="text-muted mt-3 mb-0">No issues in the priority queue.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-4">
+    <div class="col-md-6">
+        <div class="modern-card">
+            <div class="modern-card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-thumbs-up text-primary me-2"></i>Recent Votes
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if recent_votes %}
+                <div class="list-group list-group-flush">
+                    {% for vote in recent_votes %}
+                    <div class="list-group-item border-0 px-0">
+                        <div class="d-flex align-items-center">
+                            <div class="bg-primary rounded-circle p-2 me-3">
+                                <i class="fas fa-user text-white"></i>
+                            </div>
+                            <div>
+                                <strong class="text-dark">{{ vote.user.username }}</strong> voted on
+                                <a href="{% url 'issue_detail' vote.issue.id %}" class="text-decoration-none">
+                                    {{ vote.issue.title|truncatechars:40 }}
+                                </a>
+                                <div class="small text-muted">{{ vote.created_at|timesince }} ago</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-vote-yea text-muted" style="font-size: 2rem;"></i>
+                    <p class="text-muted mt-3 mb-0">No recent votes.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="modern-card">
+            <div class="modern-card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-comments text-info me-2"></i>Recent Comments
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if recent_comments %}
+                <div class="list-group list-group-flush">
+                    {% for comment in recent_comments %}
+                    <div class="list-group-item border-0 px-0">
+                        <div class="d-flex align-items-start">
+                            <div class="bg-info rounded-circle p-2 me-3">
+                                <i class="fas fa-comment text-white"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div>
+                                    <strong class="text-dark">{{ comment.user.username }}</strong> on
+                                    <a href="{% url 'issue_detail' comment.issue.id %}" class="text-decoration-none">
+                                        {{ comment.issue.title|truncatechars:30 }}
+                                    </a>
+                                </div>
+                                <div class="text-muted small mt-1">{{ comment.content|truncatewords:15 }}</div>
+                                <div class="small text-muted">{{ comment.created_at|timesince }} ago</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-comment-slash text-muted" style="font-size: 2rem;"></i>
+                    <p class="text-muted mt-3 mb-0">No recent comments.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- User Feedback Section -->
+    <div class="col-md-6">
+        <div class="modern-card">
+            <div class="modern-card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-comment-dots text-warning me-2"></i>Recent User Feedback
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if recent_feedback %}
+                <div class="list-group list-group-flush">
+                    {% for feedback in recent_feedback %}
+                    <div class="list-group-item border-0 px-0">
+                        <div class="d-flex align-items-start">
+                            <div class="bg-warning rounded-circle p-2 me-3">
+                                <i class="fas fa-comment-dots text-white"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <strong class="text-dark">{{ feedback.user.username }}</strong>
+                                        <span class="badge bg-{% if feedback.feedback_type == 'satisfied' or feedback.feedback_type == 'agree' %}success{% else %}danger{% endif %} ms-2">
+                                            {{ feedback.get_feedback_type_display }}
+                                        </span>
+                                    </div>
+                                    <small class="text-muted">{{ feedback.created_at|timesince }} ago</small>
+                                </div>
+                                <div class="small text-muted mb-1">
+                                    Issue: <a href="{% url 'issue_detail' feedback.issue.id %}" class="text-decoration-none">
+                                        {{ feedback.issue.title|truncatechars:30 }}
+                                    </a>
+                                </div>
+                                <div class="text-muted small">{{ feedback.description|truncatewords:12 }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-comment-slash text-muted" style="font-size: 2rem;"></i>
+                    <p class="text-muted mt-3 mb-0">No user feedback yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="modern-card">
+            <div class="modern-card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-users-cog text-success me-2"></i>User Management
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                {% if users %}
+                <div class="table-responsive">
+                    <table class="table user-table mb-0">
+                        <thead>
+                            <tr>
+                                <th><i class="fas fa-user me-2"></i>Username</th>
+                                <th><i class="fas fa-envelope me-2"></i>Email</th>
+                                <th><i class="fas fa-phone me-2"></i>Phone</th>
+                                <th><i class="fas fa-star me-2"></i>Credit Score</th>
+                                <th><i class="fas fa-calendar me-2"></i>Joined</th>
+                                <th><i class="fas fa-exclamation-circle me-2"></i>Issues</th>
+                                <th><i class="fas fa-cog me-2"></i>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-primary rounded-circle p-2 me-3" style="width: 35px; height: 35px; display: flex; align-items: center; justify-content: center;">
+                                            <i class="fas fa-user text-white small"></i>
+                                        </div>
+                                        <strong>{{ user.username }}</strong>
+                                    </div>
+                                </td>
+                                <td class="text-muted">{{ user.email|default:'—' }}</td>
+                                <td class="text-muted">{{ user.userprofile.phone_number|default:'—' }}</td>
+                                <td>
+                                    {% if user.userprofile %}
+                                        <span class="credit-badge bg-{% if user.userprofile.credit_score >= 80 %}success{% elif user.userprofile.credit_score >= 50 %}warning{% else %}danger{% endif %} text-white">
+                                            {{ user.userprofile.credit_score }}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-muted">{{ user.date_joined|date:"M d, Y" }}</td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">{{ user.reported_issues.count }}</span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-danger action-btn delete-user-btn" 
+                                            data-user-id="{{ user.id }}" data-username="{{ user.username }}">
+                                        <i class="fas fa-trash me-1"></i>Delete
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-users text-muted" style="font-size: 3rem;"></i>
+                    <p class="text-muted mt-3 mb-0">No users found.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Removed separate verify flow; handled via In Progress action now
+
+// Handle status updates
+$(document).on('click', '.status-update', function(e) {
+    e.preventDefault();
+    var issueId = $(this).data('issue-id');
+    var status = $(this).data('status');
+    var statusText = $(this).text();
+    
+    if (confirm('Are you sure you want to ' + statusText.toLowerCase() + '?')) {
+        $.post('{% url "update_issue_status" 0 %}'.replace('0', issueId), {
+            'csrfmiddlewaretoken': $('[name=csrfmiddlewaretoken]').val(),
+            'status': status
+        })
+        .done(function(res) {
+            if (res.success) {
+                location.reload();
+            } else {
+                alert('Status update failed: ' + (res.error || 'Unknown error'));
+            }
+        })
+        .fail(function(xhr) {
+            alert('Status update failed: ' + (xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Unknown error'));
+        });
+    }
+});
+
+
+function toggleDropdown(button) {
+    const menu = button.nextElementSibling;
+    const isVisible = menu.style.display === 'block';
+
+    // Close all other dropdowns
+    document.querySelectorAll('.dropdown-menu').forEach(m => m.style.display = 'none');
+
+    // Toggle current menu
+    if (!isVisible) {
+        menu.style.display = 'block';
+
+        // Close when clicking outside
+        document.addEventListener('click', function handler(e) {
+            if (!button.parentElement.contains(e.target)) {
+                menu.style.display = 'none';
+                document.removeEventListener('click', handler);
+            }
+        });
+    }
+}
+// Handle user account deletion
+$(document).on('click', '.delete-user-btn', function(e) {
+    e.preventDefault();
+    var userId = $(this).data('user-id');
+    var username = $(this).data('username');
+    
+    if (confirm('Are you sure you want to delete the account for "' + username + '"? This will permanently delete the user and block their email/phone number from future registrations.')) {
+        $.post('{% url "delete_user_account" 0 %}'.replace('0', userId), {
+            'csrfmiddlewaretoken': $('[name=csrfmiddlewaretoken]').val()
+        })
+        .done(function(res) {
+            if (res.success) {
+                location.reload();
+            } else {
+                alert('User deletion failed: ' + (res.error || 'Unknown error'));
+            }
+        })
+        .fail(function(xhr) {
+            alert('User deletion failed: ' + (xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : 'Unknown error'));
+        });
+    }
+});
+</script>
+{% endblock %}

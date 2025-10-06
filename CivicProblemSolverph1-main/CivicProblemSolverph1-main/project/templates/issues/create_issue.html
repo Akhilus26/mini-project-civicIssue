@@ -1,0 +1,645 @@
+﻿{% extends 'base.html' %}
+
+{% block title %}Report Issue - Smart Civic Issue Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-md-10">
+        <div class="form-card card">
+            <div class="create-issue-header">
+                <h4 class="mb-2">
+                    <i class="fas fa-plus-circle me-2"></i>Report a Civic Issue
+                </h4>
+                <p class="mb-0">Help improve your community by reporting issues that need attention</p>
+            </div>
+            
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger mx-3 mt-3" role="alert">
+                    {{ form.non_field_errors|join:" " }}
+                </div>
+                {% endif %}
+                
+                <!-- Basic Information Section -->
+                <div class="form-section">
+                    <h5 class="section-title">
+                        <i class="fas fa-info-circle"></i>Basic Information
+                    </h5>
+                    
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label for="{{ form.title.id_for_label }}" class="form-label">Issue Title *</label>
+                            {{ form.title }}
+                            {% if form.title.errors %}
+                            <div class="text-danger small mt-1">{{ form.title.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label for="{{ form.description.id_for_label }}" class="form-label">Description *</label>
+                            {{ form.description }}
+                            <div class="form-text">Provide a detailed description of the issue.</div>
+                            {% if form.description.errors %}
+                            <div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.category.id_for_label }}" class="form-label">Category *</label>
+                            {{ form.category }}
+                            {% if form.category.errors %}
+                            <div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.image.id_for_label }}" class="form-label">Photo (Optional)</label>
+                            {{ form.image }}
+                            <div class="form-text">Upload a photo to help illustrate the issue.</div>
+                            {% if form.image.errors %}
+                            <div class="text-danger small mt-1">{{ form.image.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Location Section -->
+                <div class="form-section">
+                    <h5 class="section-title">
+                        <i class="fas fa-map-marker-alt"></i>Location
+                    </h5>
+                    
+                    <div class="map-instructions">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Kerala State Only:</strong> Please select a location within Kerala state. You can click on the map or drag the marker to set the exact location of your issue.
+                    </div>
+                        `
+                    <div id="map"></div>
+                    
+                    <div class="location-info">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.address.id_for_label }}" class="form-label">Address</label>
+                                {{ form.address }}
+                                {% if form.address.errors %}
+                                <div class="text-danger small mt-1">{{ form.address.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="coordinate-display">
+                                    <label class="form-label">Coordinates</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">Lat:</span>
+                                        <input type="text" id="lat-display" class="form-control" readonly>
+                                        <span class="input-group-text">Lng:</span>
+                                        <input type="text" id="lng-display" class="form-control" readonly>
+                                    </div>
+                                    <small class="text-muted">Click on the map or drag the marker to set location</small>
+                                    <div id="location-status" class="mt-2" style="display: none;">
+                                        <small class="text-success">
+                                            <i class="fas fa-check-circle me-1"></i>Location selected successfully
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="manual-location">
+                            <h6 class="mb-3">
+                                <i class="fas fa-search me-2"></i>Manual Location Search
+                            </h6>
+                            <div class="input-group">
+                                <input type="text" id="manual-address" class="form-control" placeholder="Enter address (Kerala only)">
+                                <input type="text" id="manual-pincode" class="form-control" placeholder="Pincode (e.g., 680519)">
+                                <button type="button" class="btn btn-outline-primary" onclick="geocodeManualAddress()">
+                                    <i class="fas fa-search me-1"></i>Find
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mt-3">
+                            <button type="button" class="btn btn-outline-primary" onclick="getCurrentLocation()">
+                                <i class="fas fa-crosshairs me-1"></i>Use My Current Location
+                            </button>
+                        </div>
+                    </div>
+                    
+                    {{ form.latitude }}
+                    {{ form.longitude }}
+                    {% if form.latitude.errors or form.longitude.errors %}
+                    <div class="text-danger small mt-2">
+                        {% if form.latitude.errors %}{{ form.latitude.errors.0 }}{% endif %}
+                        {% if form.longitude.errors %}{{ form.longitude.errors.0 }}{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Submit Section -->
+                <div class="submit-section">
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'home' %}" class="btn btn-secondary me-md-2">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-paper-plane me-2"></i>Submit Report
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    .create-issue-header {
+        background: var(--primary-gradient);
+        color: white;
+        padding: 2rem;
+        border-radius: var(--border-radius) var(--border-radius) 0 0;
+        text-align: center;
+        margin: -1rem -1rem 2rem -1rem;
+    }
+    
+    .form-card {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow-light);
+        border: none;
+        overflow: hidden;
+        transition: var(--transition);
+    }
+    
+    .form-card:hover {
+        box-shadow: var(--shadow-medium);
+    }
+    
+    .form-section {
+        padding: 2rem;
+        border-bottom: 1px solid #f8f9fa;
+    }
+    
+    .form-section:last-child {
+        border-bottom: none;
+    }
+    
+    .section-title {
+        color: #495057;
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .section-title i {
+        color: #667eea;
+        font-size: 1.2rem;
+    }
+    
+    #map {
+        height: 400px;
+        width: 100%;
+        border-radius: var(--border-radius-sm);
+        border: 2px solid #e9ecef;
+        transition: var(--transition);
+    }
+    
+    #map:hover {
+        border-color: #667eea;
+    }
+    
+    .location-info {
+        background: linear-gradient(135deg, #f8f9ff 0%, #e9ecff 100%);
+        padding: 1.5rem;
+        border-radius: var(--border-radius-sm);
+        margin-top: 1rem;
+    }
+    
+    .map-instructions {
+        background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+        padding: 1rem;
+        border-radius: var(--border-radius-sm);
+        margin-bottom: 1rem;
+        font-size: 0.9rem;
+        color: #1976d2;
+        border-left: 4px solid #2196f3;
+    }
+    
+    .coordinate-display {
+        background: white;
+        border-radius: var(--border-radius-sm);
+        padding: 1rem;
+        box-shadow: var(--shadow-light);
+    }
+    
+    .location-status {
+        background: white;
+        border-radius: var(--border-radius-sm);
+        padding: 0.75rem;
+        box-shadow: var(--shadow-light);
+        border-left: 4px solid #28a745;
+    }
+    
+    .manual-location {
+        background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+        border-radius: var(--border-radius-sm);
+        padding: 1rem;
+        margin-top: 1rem;
+        border-left: 4px solid #ffc107;
+    }
+    
+    .image-preview {
+        max-width: 200px;
+        max-height: 200px;
+        border-radius: var(--border-radius-sm);
+        box-shadow: var(--shadow-light);
+        margin-top: 1rem;
+    }
+    
+    .submit-section {
+        background: linear-gradient(135deg, #f8f9ff 0%, #e9ecff 100%);
+        padding: 2rem;
+        border-radius: 0 0 var(--border-radius) var(--border-radius);
+    }
+    
+    @media (max-width: 768px) {
+        .create-issue-header {
+            padding: 1.5rem 1rem;
+            margin: -1rem -1rem 1.5rem -1rem;
+        }
+        
+        .form-section {
+            padding: 1.5rem 1rem;
+        }
+        
+        .submit-section {
+            padding: 1.5rem 1rem;
+        }
+        
+        #map {
+            height: 300px;
+        }
+        
+        .location-info {
+            padding: 1rem;
+        }
+        
+        .coordinate-display {
+            padding: 0.75rem;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .create-issue-header h4 {
+            font-size: 1.5rem;
+        }
+        
+        #map {
+            height: 250px;
+        }
+        
+        .form-section {
+            padding: 1rem;
+        }
+        
+        .submit-section {
+            padding: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet JavaScript -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+let map;
+let marker;
+let lastValidLatLng = null;
+
+// Kerala boundary coordinates
+const keralaBounds = [
+    [8.0, 74.0],  // Southwest corner
+    [13.0, 78.0]  // Northeast corner
+];
+
+function initMap() {
+    // Kerala center coordinates (Kochi)
+    const keralaCenter = [10.8505, 76.2711];
+    
+    // Initialize the map with Kerala bounds
+    map = L.map('map', {
+        center: keralaCenter,
+        zoom: 10,
+        maxBounds: keralaBounds,
+        maxBoundsViscosity: 1.0 // Prevent panning outside bounds
+    });
+    
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    
+    // Add Kerala boundary
+    addKeralaBoundary();
+    
+    // Determine initial coordinates from existing form values if present
+    const latField = document.getElementById('id_latitude');
+    const lngField = document.getElementById('id_longitude');
+    let initialLat = latField && latField.value ? parseFloat(latField.value) : keralaCenter[0];
+    let initialLng = lngField && lngField.value ? parseFloat(lngField.value) : keralaCenter[1];
+    if (!isFinite(initialLat) || !isFinite(initialLng) || !isLocationInKerala(initialLat, initialLng)) {
+        initialLat = keralaCenter[0];
+        initialLng = keralaCenter[1];
+    }
+
+    // Create draggable marker
+    marker = L.marker([initialLat, initialLng], {
+        draggable: true,
+        icon: L.divIcon({
+            className: 'custom-marker',
+            html: '<div style="background-color: #007bff; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>',
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
+        })
+    }).addTo(map);
+    
+    // Update coordinates when marker is dragged
+    marker.on('dragend', function() {
+        const pos = marker.getLatLng();
+        if (isLocationInKerala(pos.lat, pos.lng)) {
+            updateCoordinates(pos.lat, pos.lng);
+        } else {
+            if (lastValidLatLng) {
+                marker.setLatLng(lastValidLatLng);
+            }
+            alert('Please keep the marker within Kerala state.');
+        }
+    });
+    
+    // Click to set marker
+    map.on('click', function(e) {
+        const lat = e.latlng.lat;
+        const lng = e.latlng.lng;
+        
+        // Check if click is within Kerala bounds
+        if (isLocationInKerala(lat, lng)) {
+            marker.setLatLng([lat, lng]);
+            updateCoordinates(lat, lng);
+        } else {
+            alert('Please select a location within Kerala state.');
+        }
+    });
+    
+    // Initialize coordinates without overwriting existing address if present
+    lastValidLatLng = L.latLng(initialLat, initialLng);
+    if (latField && !latField.value) latField.value = initialLat.toFixed(6);
+    if (lngField && !lngField.value) lngField.value = initialLng.toFixed(6);
+    const latDisplay = document.getElementById('lat-display');
+    const lngDisplay = document.getElementById('lng-display');
+    if (latDisplay) latDisplay.value = initialLat.toFixed(6);
+    if (lngDisplay) lngDisplay.value = initialLng.toFixed(6);
+    
+    // Try to get user's current location
+    getCurrentLocation();
+}
+
+//Add Kerala boundary polygon
+function addKeralaBoundary() {
+    const keralaBoundary = [
+        [8.0, 74.0], [8.0, 77.0], [8.5, 77.5], [9.0, 77.8], [9.5, 78.0],
+        [10.0, 77.8], [10.5, 77.5], [11.0, 77.0], [11.5, 76.5], [12.0, 76.0],
+        [12.5, 75.5], [13.0, 75.0], [13.0, 74.5], [12.5, 74.0], [12.0, 74.0],
+        [11.5, 74.0], [11.0, 74.0], [10.5, 74.0], [10.0, 74.0], [9.5, 74.0],
+        [9.0, 74.0], [8.5, 74.0], [8.0, 74.0]
+    ];
+    
+    L.polygon(keralaBoundary, {
+        color: '#3388ff',
+        weight: 2,
+        opacity: 0.8,
+        fillColor: '#3388ff',
+        fillOpacity: 0.1
+    }).addTo(map);
+}
+
+// Check if location is within Kerala bounds
+function isLocationInKerala(lat, lng) {
+    return lat >= 8.0 && lat <= 13.0 && lng >= 74.0 && lng <= 78.0;
+}
+
+function updateCoordinates(lat, lng) {
+    // Validate coordinates are within Kerala
+    if (!isLocationInKerala(lat, lng)) {
+        alert('Selected location is outside Kerala state. Please select a location within Kerala.');
+        return;
+    }
+    
+    console.log('Updating coordinates:', lat, lng);
+
+
+
+
+
+
+    
+    // Update hidden form fields
+    const latField = document.getElementById('id_latitude');
+    const lngField = document.getElementById('id_longitude');
+    
+    if (latField && lngField) {
+        // Limit precision to 6 decimal places to satisfy DecimalField(decimal_places=6)
+        latField.value = Number(lat).toFixed(6);
+        lngField.value = Number(lng).toFixed(6);
+        console.log('Form fields updated:', latField.value, lngField.value);
+    } else {
+        console.error('Could not find latitude/longitude form fields');
+    }
+    
+    // Update display fields
+    document.getElementById('lat-display').value = lat.toFixed(6);
+    document.getElementById('lng-display').value = lng.toFixed(6);
+    
+    // Show success status
+    const statusDiv = document.getElementById('location-status');
+    if (statusDiv) {
+        statusDiv.style.display = 'block';
+        setTimeout(() => {
+            statusDiv.style.display = 'none';
+        }, 3000);
+    }
+    
+    // Simple reverse geocoding using OpenStreetMap Nominatim
+    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data && data.display_name) {
+                document.getElementById('id_address').value = data.display_name;
+            }
+        })
+        .catch(error => {
+            console.log('Reverse geocoding failed:', error);
+        });
+
+    // Remember last valid position
+    lastValidLatLng = L.latLng(lat, lng);
+}
+
+function getCurrentLocation() {
+    if (!('geolocation' in navigator)) {
+        alert('Geolocation is not supported by your browser. Please enter address + pincode manually.');
+        return;
+    }
+
+    if (!window.isSecureContext) {
+        alert('Location access is blocked on insecure connections. Please use HTTPS or localhost, or enter address + pincode manually.');
+        fallbackToIPLocation();
+        return;
+    }
+
+    const hiAccOptions = { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 };
+    const loAccOptions = { enableHighAccuracy: false, timeout: 20000, maximumAge: 60000 };
+
+    function onSuccess(position) {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            if (isLocationInKerala(lat, lng)) {
+                map.setView([lat, lng], 15);
+                marker.setLatLng([lat, lng]);
+                updateCoordinates(lat, lng);
+            } else {
+                // Inline status instead of popup
+                const statusDiv = document.getElementById('location-status');
+                if (statusDiv) {
+                    statusDiv.style.display = 'block';
+                    statusDiv.innerHTML = '<small class="text-secondary">Detected location is outside Kerala. Please pick a spot in Kerala.</small>';
+                    setTimeout(() => { statusDiv.style.display = 'none'; }, 3000);
+                }
+            }
+    }
+
+    function onError(error, triedLowAccuracy) {
+            let msg = 'Unable to get your location.';
+            if (error.code === error.PERMISSION_DENIED) msg = 'Location permission denied. You can enter address + pincode manually.';
+            else if (error.code === error.POSITION_UNAVAILABLE) {
+                if (!triedLowAccuracy) {
+                    // Retry with low accuracy and longer timeout
+                    navigator.geolocation.getCurrentPosition(onSuccess, (err) => onError(err, true), loAccOptions);
+                    return;
+                }
+                msg = 'Location position unavailable. Using IP-based approximation if possible.';
+            }
+            else if (error.code === error.TIMEOUT) msg = 'Location request timed out. Enter address + pincode manually.';
+            const statusDiv = document.getElementById('location-status');
+            if (statusDiv) {
+                statusDiv.style.display = 'block';
+                statusDiv.innerHTML = '<small class="text-danger">' + msg + '</small>';
+                setTimeout(() => { statusDiv.style.display = 'none'; }, 5000);
+            }
+            // Try approximate IP fallback
+            fallbackToIPLocation();
+    }
+
+    navigator.geolocation.getCurrentPosition(onSuccess, (err) => onError(err, false), hiAccOptions);
+}
+
+// Fallback: approximate location using IP (may be imprecise)
+function fallbackToIPLocation() {
+    fetch('https://ipapi.co/json/')
+        .then(res => res.json())
+        .then(data => {
+            if (!data || !data.latitude || !data.longitude) return;
+            const lat = parseFloat(data.latitude);
+            const lng = parseFloat(data.longitude);
+            if (isLocationInKerala(lat, lng)) {
+                map.setView([lat, lng], 12);
+                marker.setLatLng([lat, lng]);
+                updateCoordinates(lat, lng);
+            } else {
+                console.log('IP-based location not in Kerala; skipping.');
+            }
+        })
+        .catch(() => {
+            console.log('IP geolocation fallback failed.');
+        });
+}
+
+// Geocode manual address + pincode via Nominatim and restrict to Kerala
+function geocodeManualAddress() {
+    const addrInput = document.getElementById('manual-address');
+    const pinInput = document.getElementById('manual-pincode');
+    const addressText = (addrInput?.value || '').trim();
+    const pincodeText = (pinInput?.value || '').trim();
+    if (!addressText && !pincodeText) {
+        alert('Please enter an address or pincode.');
+        return;
+    }
+    const query = encodeURIComponent([addressText, pincodeText, 'Kerala, India'].filter(Boolean).join(', '));
+    fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${query}&addressdetails=1&limit=1`)
+        .then(res => res.json())
+        .then(results => {
+            if (results && results.length > 0) {
+                const r = results[0];
+                const lat = parseFloat(r.lat);
+                const lng = parseFloat(r.lon);
+                if (isLocationInKerala(lat, lng)) {
+                    map.setView([lat, lng], 16);
+                    marker.setLatLng([lat, lng]);
+                    updateCoordinates(lat, lng);
+                    // Prefer display_name if present
+                    const addrField = document.getElementById('id_address');
+                    if (addrField && r.display_name) addrField.value = r.display_name;
+                } else {
+                    alert('The found location is outside Kerala. Please refine your address within Kerala.');
+                }
+            } else {
+                alert('No results found for the provided address/pincode.');
+            }
+        })
+        .catch(() => alert('Failed to lookup the address. Please try again.'));
+}
+
+// Form submission debugging
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const lat = document.getElementById('id_latitude').value;
+            const lng = document.getElementById('id_longitude').value;
+            const address = document.getElementById('id_address').value;
+            
+            console.log('Form submission data:');
+            console.log('Latitude:', lat);
+            console.log('Longitude:', lng);
+            console.log('Address:', address);
+            
+            if (!lat || !lng) {
+                e.preventDefault();
+                alert('Please select a location on the map before submitting.');
+                return false;
+            }
+        });
+    }
+});
+
+// Initialize map when page loads
+window.onload = function() {
+    // Check if Leaflet is loaded
+    if (typeof L === 'undefined') {
+        document.getElementById('map').innerHTML = '<div class="d-flex align-items-center justify-content-center h-100 bg-light text-muted"><div class="text-center"><i class="fas fa-exclamation-triangle fa-3x mb-3"></i><p>Map failed to load. Please refresh the page.</p></div></div>';
+        return;
+    }
+    
+    initMap();
+};
+</script>
+{% endblock %}

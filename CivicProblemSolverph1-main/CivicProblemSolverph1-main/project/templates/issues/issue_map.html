@@ -1,0 +1,461 @@
+{% extends 'base.html' %}
+
+{% block title %}Issue Map - Smart Civic Issue Tracker{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    #map {
+        height: 70vh;
+        width: 100%;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        border: 2px solid #e9ecef;
+    }
+    
+    .map-container {
+        position: relative;
+        margin-bottom: 2rem;
+    }
+    
+    .map-controls {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 1000;
+        background: white;
+        padding: 10px;
+        border-radius: 10px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .map-info {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 15px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        margin-bottom: 2rem;
+    }
+    
+    .issue-marker {
+        background: #007bff;
+        color: white;
+        padding: 0.3rem 0.6rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        box-shadow: 0 2px 10px rgba(0,123,255,0.3);
+    }
+    
+    .category-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: #f8f9fa;
+        border-radius: 20px;
+        font-size: 0.9rem;
+    }
+    
+    .legend-color {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 15px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        text-align: center;
+        transition: transform 0.3s ease;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .stat-number {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #007bff;
+        margin-bottom: 0.5rem;
+    }
+    
+    .stat-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .loading-spinner {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 200px;
+        font-size: 1.2rem;
+        color: #6c757d;
+    }
+    
+    .error-message {
+        background: #f8d7da;
+        color: #721c24;
+        padding: 1rem;
+        border-radius: 10px;
+        text-align: center;
+        margin: 2rem 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h2 mb-0">
+                    <i class="fas fa-map-marked-alt me-2"></i>Issue Map
+                </h1>
+                <div class="text-muted">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Click on markers to view issue details
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number" id="total-issues">-</div>
+            <div class="stat-label">Total Issues</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="open-issues">-</div>
+            <div class="stat-label">Open Issues</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="in-progress-issues">-</div>
+            <div class="stat-label">In Progress</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="resolved-issues">-</div>
+            <div class="stat-label">Resolved</div>
+        </div>
+    </div>
+    
+    <!-- Map Container -->
+    <div class="map-container">
+        <div id="map"></div>
+        <div class="map-controls">
+            <button class="btn btn-sm btn-outline-primary" onclick="centerMap()">
+                <i class="fas fa-crosshairs me-1"></i>Center Map
+            </button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="toggleMarkers()">
+                <i class="fas fa-eye me-1"></i>Toggle Markers
+            </button>
+        </div>
+    </div>
+    
+    <!-- Map Info -->
+    <div class="map-info">
+        <h5 class="mb-3">
+            <i class="fas fa-info-circle me-2"></i>Map Information
+        </h5>
+        <p class="mb-3">
+            This map shows all reported civic issues with their exact locations. 
+            Each marker represents an issue, and you can click on them to view more details.
+        </p>
+        
+        <!-- Category Legend -->
+        <div class="category-legend" id="category-legend">
+            <!-- Legend items will be populated by JavaScript -->
+        </div>
+    </div>
+</div>
+
+<!-- Loading and Error States -->
+<div id="loading-state" class="loading-spinner">
+    <div class="text-center">
+        <div class="spinner-border text-primary mb-3" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p>Loading map and issues...</p>
+    </div>
+</div>
+
+<div id="error-state" class="error-message" style="display: none;">
+    <i class="fas fa-exclamation-triangle me-2"></i>
+    <span id="error-message-text">Failed to load map. Please try refreshing the page.</span>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet JavaScript -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+let map;
+let markers = [];
+let issuesData = {{ issues_json|safe }};
+let markersVisible = true;
+
+// Category colors for markers (match your app's categories)
+const categoryColors = {
+    'Potholes': '#28a745',          // green
+    'Drainage': '#ffc107',          // yellow
+    'Waste Management': '#17a2b8',  // teal
+    'Stray Animals': '#6f42c1',     // purple
+    'Street Lighting': '#0d6efd',   // blue
+    'Traffic Signals': '#fd7e14',   // orange
+    'Infrastructure': '#FF6B6B',
+    'Transportation': '#4ECDC4',
+    'Environment': '#45B7D1',
+    'Safety': '#96CEB4',
+    'Utilities': '#FFEAA7',
+    'Other': '#DDA0DD'
+};
+
+function initMap() {
+    // Hide loading state
+    document.getElementById('loading-state').style.display = 'none';
+    
+    // Kerala, India center coordinates
+    const keralaCenter = [10.8505, 76.2711]; // Kochi, Kerala
+    
+    // Try to get user's location (but restrict to Kerala)
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const userLocation = [position.coords.latitude, position.coords.longitude];
+                // Check if user is in Kerala (rough bounds check)
+                if (isLocationInKerala(userLocation[0], userLocation[1])) {
+                    createMap(userLocation);
+                } else {
+                    console.log('User location not in Kerala, using Kerala center');
+                    createMap(keralaCenter);
+                }
+            },
+            function() {
+                console.log('Geolocation failed, using Kerala center');
+                createMap(keralaCenter);
+            }
+        );
+    } else {
+        createMap(keralaCenter);
+    }
+}
+
+function createMap(center) {
+    // Initialize the map with Kerala bounds
+    map = L.map('map', {
+        center: center,
+        zoom: 8,
+        maxBounds: [
+            [8.0, 74.0],  // Southwest corner of Kerala
+            [13.0, 78.0]  // Northeast corner of Kerala
+        ],
+        maxBoundsViscosity: 1.0 // Prevent panning outside bounds
+    });
+    
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    
+    // Add Kerala boundary polygon
+    addKeralaBoundary();
+    
+    // Add markers for each issue
+    addIssueMarkers();
+    
+    // Update statistics
+    updateStatistics();
+    
+    // Create category legend
+    createCategoryLegend();
+}
+
+// Kerala boundary coordinates (simplified polygon)
+function addKeralaBoundary() {
+    const keralaBoundary = [
+        [8.0, 74.0], [8.0, 77.0], [8.5, 77.5], [9.0, 77.8], [9.5, 78.0],
+        [10.0, 77.8], [10.5, 77.5], [11.0, 77.0], [11.5, 76.5], [12.0, 76.0],
+        [12.5, 75.5], [13.0, 75.0], [13.0, 74.5], [12.5, 74.0], [12.0, 74.0],
+        [11.5, 74.0], [11.0, 74.0], [10.5, 74.0], [10.0, 74.0], [9.5, 74.0],
+        [9.0, 74.0], [8.5, 74.0], [8.0, 74.0]
+    ];
+    
+    L.polygon(keralaBoundary, {
+        color: '#3388ff',
+        weight: 2,
+        opacity: 0.8,
+        fillColor: '#3388ff',
+        fillOpacity: 0.1
+    }).addTo(map);
+}
+
+// Check if location is within Kerala bounds
+function isLocationInKerala(lat, lng) {
+    return lat >= 8.0 && lat <= 13.0 && lng >= 74.0 && lng <= 78.0;
+}
+
+function addIssueMarkers() {
+    // Clear existing markers
+    markers.forEach(marker => map.removeLayer(marker));
+    markers = [];
+    
+    issuesData.forEach(issue => {
+        // Create custom icon
+        const customIcon = L.divIcon({
+            className: 'custom-marker',
+            html: `<div style="
+                background-color: ${categoryColors[issue.category] || categoryColors['Other']};
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                border: 2px solid white;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: white;
+                font-weight: bold;
+                font-size: 12px;
+            ">!</div>`,
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
+        });
+        
+        // Create marker
+        const marker = L.marker([issue.latitude, issue.longitude], {
+            icon: customIcon
+        }).addTo(map);
+        
+        // Create popup content
+        const popupContent = `
+            <div style="padding: 10px; max-width: 300px;">
+                <h6 style="margin: 0 0 10px 0; color: #333;">${issue.title}</h6>
+                <p style="margin: 0 0 10px 0; color: #666; font-size: 14px;">
+                    <strong>Category:</strong> ${issue.category}
+                </p>
+                <p style="margin: 0 0 10px 0; color: #666; font-size: 14px;">
+                    <strong>Votes:</strong> ${issue.vote_count}
+                </p>
+                <p style="margin: 0 0 10px 0; color: #666; font-size: 14px;">
+                    <strong>Status:</strong> ${issue.status}
+                </p>
+                <div style="text-align: center;">
+                    <a href="/issue/${issue.id}/" class="btn btn-sm btn-primary" style="text-decoration: none;">
+                        View Details
+                    </a>
+                </div>
+            </div>
+        `;
+        
+        // Add popup to marker
+        marker.bindPopup(popupContent);
+        
+        markers.push(marker);
+    });
+}
+
+function updateStatistics() {
+    const total = issuesData.length;
+    const open = issuesData.filter(issue => issue.status === 'open').length;
+    const inProgress = issuesData.filter(issue => issue.status === 'in_progress').length;
+    const resolved = issuesData.filter(issue => issue.status === 'resolved').length;
+    
+    document.getElementById('total-issues').textContent = total;
+    document.getElementById('open-issues').textContent = open;
+    document.getElementById('in-progress-issues').textContent = inProgress;
+    document.getElementById('resolved-issues').textContent = resolved;
+}
+
+function createCategoryLegend() {
+    const legendContainer = document.getElementById('category-legend');
+    const categories = [...new Set(issuesData.map(issue => issue.category))];
+    
+    legendContainer.innerHTML = categories.map(category => `
+        <div class="legend-item">
+            <div class="legend-color" style="background-color: ${categoryColors[category] || categoryColors['Other']};"></div>
+            <span>${category}</span>
+        </div>
+    `).join('');
+}
+
+function centerMap() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const userLocation = [position.coords.latitude, position.coords.longitude];
+                if (isLocationInKerala(userLocation[0], userLocation[1])) {
+                    map.setView(userLocation, 15);
+                } else {
+                    alert('Your location is outside Kerala. Centering on Kerala.');
+                    map.setView([10.8505, 76.2711], 8); // Kerala center
+                }
+            },
+            function() {
+                alert('Unable to get your location. Centering on Kerala.');
+                map.setView([10.8505, 76.2711], 8); // Kerala center
+            }
+        );
+    } else {
+        alert('Geolocation is not supported by this browser. Centering on Kerala.');
+        map.setView([10.8505, 76.2711], 8); // Kerala center
+    }
+}
+
+function toggleMarkers() {
+    markersVisible = !markersVisible;
+    markers.forEach(marker => {
+        if (markersVisible) {
+            map.addLayer(marker);
+        } else {
+            map.removeLayer(marker);
+        }
+    });
+    
+    const button = event.target;
+    button.innerHTML = markersVisible ? 
+        '<i class="fas fa-eye me-1"></i>Hide Markers' : 
+        '<i class="fas fa-eye-slash me-1"></i>Show Markers';
+}
+
+// Error handling
+function showError(message) {
+    document.getElementById('loading-state').style.display = 'none';
+    document.getElementById('error-state').style.display = 'block';
+    document.getElementById('error-message-text').textContent = message;
+}
+
+// Initialize map when page loads
+window.onload = function() {
+    // Check if Leaflet is loaded
+    if (typeof L === 'undefined') {
+        showError('Map library failed to load. Please check your internet connection and try again.');
+        return;
+    }
+    
+    initMap();
+};
+</script>
+{% endblock %}

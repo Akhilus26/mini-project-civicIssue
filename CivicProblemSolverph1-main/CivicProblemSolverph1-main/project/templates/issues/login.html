@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Login - Civic Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h1 class="h4 mb-3">Sign in</h1>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% if next %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                    {% endif %}
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="username" name="username" value="{{ username|default:'' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Sign in</button>
+                </form>
+                <div class="text-center mt-3">
+                    <p class="text-muted mb-2">
+                        Don't have an account? 
+                        <a href="{% url 'signup' %}" class="text-decoration-none">Create one here</a>
+                    </p>
+                    {% comment %} <p class="text-muted mb-0">
+                        Admin users will be redirected to the admin dashboard after login.
+                    </p> {% endcomment %}
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+</div>
+{% endblock %}
+
+

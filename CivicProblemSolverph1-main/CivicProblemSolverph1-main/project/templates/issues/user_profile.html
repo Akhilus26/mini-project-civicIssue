@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile - {{ request.user.username }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h1 class="h5 mb-3">{{ request.user.username }}{% if is_admin %} <span class="badge bg-danger">Admin</span>{% endif %}</h1>
+                <div class="mb-2"><strong>Email:</strong> {{ request.user.email|default:'—' }}</div>
+                {% if not is_admin and user_profile %}
+                    {% if user_profile.address %}
+                    <div class="mb-2"><strong>Address:</strong> {{ user_profile.address }}</div>
+                    {% endif %}
+                    {% if user_profile.phone_number %}
+                    <div class="mb-2"><strong>Phone:</strong> {{ user_profile.phone_number }}</div>
+                    {% endif %}
+                    <div class="mb-2"><strong>Credit score:</strong> <span class="credit-score ms-1">{{ user_profile.credit_score }}</span></div>
+                {% endif %}
+                <div class="mb-0"><strong>Joined:</strong> {{ request.user.date_joined|date:"M d, Y" }}</div>
+            </div>
+        </div>
+
+        {% if not is_admin %}
+        <!-- Feedback Needed Section -->
+        {% if feedback_needed_issues %}
+        <div class="card mb-3">
+            <div class="card-body">
+                <h2 class="h6 mb-3 text-primary">
+                    <i class="fas fa-comments me-2"></i>Your Feedback Requested
+                </h2>
+                <p class="small text-muted mb-3">Admin has taken action on your issues. Please share your feedback!</p>
+                {% for issue in feedback_needed_issues %}
+                <div class="card mb-3 border-primary">
+                    <div class="card-body">
+                        <h6 class="card-title">{{ issue.title }}</h6>
+                        <div class="mb-2">
+                            <span class="badge bg-{% if issue.status == 'resolved' %}success{% else %}warning{% endif %}">
+                                Admin marked as: {{ issue.get_status_display }}
+                            </span>
+                        </div>
+                        <form class="feedback-form" data-issue-id="{{ issue.id }}">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label class="form-label">Your Feedback</label>
+                                <select name="feedback_type" class="form-select" required>
+                                    <option value="">Choose your feedback...</option>
+                                    {% if issue.status == 'resolved' %}
+                                    <option value="satisfied">I am satisfied with this resolution</option>
+                                    <option value="unsatisfied">I am not satisfied with this resolution</option>
+                                    {% else %}
+                                    <option value="agree">I agree with the admin's decision</option>
+                                    <option value="disagree">I disagree with the admin's decision</option>
+                                    {% endif %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Describe Your Feedback</label>
+                                <textarea name="description" class="form-control" rows="3" 
+                                    placeholder="Please share your thoughts about the admin's decision..." required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm">Submit Feedback</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h6 mb-3">Recent Credit Activity</h2>
+                {% if credit_history %}
+                <ul class="list-group list-group-flush">
+                    {% for entry in credit_history %}
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ entry.action }}</strong>
+                            <span class="text-{% if entry.score_change >= 0 %}success{% else %}danger{% endif %}">{{ entry.score_change }}</span>
+                        </div>
+                        <div class="small text-muted">{{ entry.created_at|timesince }} ago</div>
+                        {% if entry.issue %}
+                        <div class="small">Issue: <a href="{% url 'issue_detail' entry.issue.id %}">{{ entry.issue.title }}</a></div>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted mb-0">No recent credit activity.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 mb-0">Your Posts</h2>
+                    <a class="btn btn-sm btn-primary" href="{% url 'create_issue' %}"><i class="fas fa-plus me-1"></i>New Issue</a>
+                </div>
+                {% if user_issues %}
+                <div class="list-group">
+                    {% for issue in user_issues %}
+                    <a href="{% url 'issue_detail' issue.id %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ issue.title }}</h6>
+                            <small class="text-muted">{{ issue.created_at|date:"M d, Y" }}</small>
+                        </div>
+                        <div class="small text-muted">
+                            <span class="me-2">Likes: {{ issue.vote_count }}</span>
+                            <span class="me-2">Status: {{ issue.get_status_display }}</span>
+                            <span>Priority: {{ issue.priority_score|floatformat:1 }}</span>
+                        </div>
+                        <div class="mt-1 text-muted">{{ issue.description|truncatewords:24 }}</div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">You haven't posted any issues yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Handle feedback form submission
+    $('.feedback-form').on('submit', function(e) {
+        e.preventDefault();
+        var $form = $(this);
+        var issueId = $form.data('issue-id');
+        var $submitBtn = $form.find('button[type="submit"]');
+        
+        // Disable submit button to prevent double submission
+        $submitBtn.prop('disabled', true).text('Submitting...');
+        
+        $.post('{% url "submit_feedback" 0 %}'.replace('0', issueId), $form.serialize())
+        .done(function(response) {
+            if (response.success) {
+                // Remove the feedback form card
+                $form.closest('.card.border-primary').fadeOut(function() {
+                    $(this).remove();
+                    // Check if there are no more feedback cards
+                    if ($('.feedback-form').length === 0) {
+                        $('.card:has(.feedback-form)').parent().remove();
+                    }
+                });
+                // Show success message
+                var alertHtml = '<div class="alert alert-success alert-dismissible fade show" role="alert">' +
+                    'Thank you for your feedback! Your voice helps improve our service.' +
+                    '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+                    '</div>';
+                $('.col-lg-4').prepend(alertHtml);
+            } else {
+                alert('Error: ' + (response.error || 'Unknown error occurred'));
+                $submitBtn.prop('disabled', false).text('Submit Feedback');
+            }
+        })
+        .fail(function(xhr) {
+            var errorMsg = 'An error occurred while submitting feedback.';
+            if (xhr.responseJSON && xhr.responseJSON.error) {
+                errorMsg = xhr.responseJSON.error;
+            }
+            alert('Error: ' + errorMsg);
+            $submitBtn.prop('disabled', false).text('Submit Feedback');
+        });
+    });
+});
+</script>
+{% endblock %}
